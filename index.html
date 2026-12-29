@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>移动的家 · 全家收纳大作战</title>
+<style>
+:root{
+  --bg0:#0b1620; --bg1:#13293a; --panel:#173246; --panel2:#1e4059;
+  --line:rgba(255,255,255,.14); --txt:#f4f7f5; --sub:#9fb8c7;
+  --green:#4fd19a; --green2:#2ea877; --warm:#ffb36b; --red:#ff7a7a;
+  --gold:#ffd875; --shadow:0 14px 40px rgba(0,0,0,.34);
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-l:env(safe-area-inset-left,0px); --safe-r:env(safe-area-inset-right,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg0);color:var(--txt);
+  font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC",sans-serif;
+  user-select:none;-webkit-user-select:none}
+body{background:radial-gradient(120% 90% at 50% 0%,#1c4059 0%,#0d1e2b 62%,#08121a 100%);
+  padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l)}
+body.act1{background:radial-gradient(120% 90% at 50% 0%,#294057 0%,#132133 62%,#0a121c 100%)}
+body.act2{background:radial-gradient(120% 90% at 50% 0%,#3a2a3b 0%,#1a1626 62%,#0c0b14 100%)}
+#app{position:relative;width:100%;height:100%;display:flex;flex-direction:column;gap:10px;padding:12px 18px}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:60}
+button{font-family:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);
+  background:var(--panel2);border-radius:14px;min-height:56px;min-width:56px;padding:0 18px;
+  font-size:17px;font-weight:600;transition:transform .12s,background .15s,border-color .15s}
+button:active{transform:scale(.97)}
+button.primary{background:linear-gradient(135deg,var(--green),var(--green2));border-color:transparent;color:#062419}
+button.warm{background:linear-gradient(135deg,#ffca82,#f29555);border-color:transparent;color:#3b1d06}
+button.ghost{background:rgba(255,255,255,.06)}
+button:disabled{opacity:.45;cursor:default}
+
+/* HUD */
+#hud{display:flex;align-items:center;gap:14px;flex:0 0 auto;min-height:64px;
+  background:rgba(10,24,34,.72);border:1px solid var(--line);border-radius:18px;padding:8px 16px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand .dot{width:14px;height:14px;border-radius:50%;background:var(--green);box-shadow:0 0 14px var(--green);flex:0 0 auto}
+.brand b{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand small{color:var(--sub);font-size:13px;white-space:nowrap}
+.hud-metrics{display:flex;align-items:center;gap:10px;margin-left:auto}
+.metric{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;
+  padding:7px 14px;min-width:96px;text-align:center}
+.metric span{display:block;font-size:11px;color:var(--sub);letter-spacing:1px}
+.metric strong{font-size:22px;font-variant-numeric:tabular-nums;color:var(--gold)}
+.metric strong.warn{color:var(--red)}
+.hud-btns{display:flex;gap:8px}
+
+/* 舞台 */
+#stage{flex:1 1 auto;min-height:0;display:grid;gap:14px;touch-action:none;position:relative}
+body.compact #stage{grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:10px}
+body.wide #stage{grid-template-columns:290px 1fr;grid-template-rows:1fr}
+body.pk .tray{display:none}
+body.pk #stage{grid-template-columns:1fr 1fr;grid-template-rows:1fr}
+body.pk.compact #stage{grid-template-columns:1fr 1fr;grid-template-rows:1fr}
+
+/* 待收纳托盘 */
+.tray{background:rgba(12,30,42,.78);border:1px solid var(--line);border-radius:20px;
+  padding:12px;display:flex;flex-direction:column;min-height:0;box-shadow:var(--shadow)}
+.tray-title{display:flex;align-items:center;justify-content:space-between;font-size:15px;color:var(--sub);padding:0 4px 10px}
+.tray-title b{color:var(--txt);font-size:17px}
+.tray-list{display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;overflow:auto;flex:1;min-height:0}
+body.compact .tray{padding:8px 12px}
+body.compact .tray-title{padding-bottom:6px}
+body.compact .tray-list{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}
+
+/* 物品卡 */
+.item{position:relative;width:calc(50% - 4px);min-height:70px;border-radius:14px;
+  background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.05));
+  border:1.5px solid rgba(255,255,255,.16);padding:8px 10px;display:flex;align-items:center;gap:8px;
+  cursor:pointer;touch-action:none;transition:transform .12s,border-color .15s,background .15s,opacity .15s}
+body.compact .item{width:118px;min-width:118px;min-height:58px;flex:0 0 auto;padding:7px 8px;gap:6px}
+.item .glyph{width:34px;height:34px;border-radius:10px;flex:0 0 auto;display:flex;align-items:center;
+  justify-content:center;font-size:18px;font-weight:800;color:#0b1a24}
+.item .nm{font-size:15px;font-weight:600;line-height:1.2;white-space:nowrap}
+body.compact .item .glyph{width:28px;height:28px;font-size:15px}
+body.compact .item .nm{font-size:13px}
+body.wide .item .nm{font-size:14px}
+.item.sel{border-color:var(--green);background:rgba(79,209,154,.2);transform:scale(1.03)}
+.item.drag{position:fixed;z-index:80;pointer-events:none;opacity:.92;transform:scale(1.08);box-shadow:var(--shadow)}
+.item.gone{opacity:0;pointer-events:none;transform:scale(.7)}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.shake{animation:shake .28s ease-in-out}
+
+/* 车舱剖面 */
+.car-wrap{position:relative;min-height:0;display:flex;flex-direction:column;
+  background:rgba(12,30,42,.70);border:1px solid var(--line);border-radius:22px;
+  padding:12px 16px 18px;box-shadow:var(--shadow);overflow:hidden}
+.car-cap{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--sub);padding:0 4px 8px}
+.car-cap b{color:var(--txt);font-size:16px}
+.car-body{position:relative;flex:1;min-height:0;border:2px solid rgba(255,255,255,.28);
+  border-radius:46px 46px 28px 28px;
+  background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(10,25,36,.55) 36%,rgba(7,18,27,.85));
+  padding:14px 16px;display:flex;flex-direction:column;overflow:hidden}
+.car-body:before{content:"";position:absolute;left:5%;right:5%;top:6px;height:10px;
+  border-radius:20px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent)}
+.car-body:after{content:"";position:absolute;left:4%;right:4%;bottom:14px;height:2px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent)}
+.wheel{position:absolute;bottom:-16px;width:74px;height:74px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#3a4c58,#111b23 70%);border:5px solid #0b141b;
+  box-shadow:0 4px 0 rgba(0,0,0,.4)}
+.wheel.l{left:12%}.wheel.r{right:12%}
+.wheel:after{content:"";position:absolute;inset:18px;border-radius:50%;border:3px solid rgba(255,255,255,.22)}
+.car-roof{margin:2px auto 10px;font-size:12px;letter-spacing:3px;color:var(--sub)}
+.zones{flex:1;min-height:0;display:grid;gap:10px;align-items:stretch}
+body.wide .zones{grid-template-columns:repeat(5,1fr)}
+body.compact .zones{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr)}
+.zone{position:relative;border-radius:16px;border:1.5px dashed rgba(255,255,255,.28);
+  background:rgba(255,255,255,.04);padding:8px;display:flex;flex-direction:column;gap:6px;
+  transition:border-color .15s,background .15s,transform .12s;min-width:0;overflow:hidden}
+.zone:after{content:attr(data-mark);position:absolute;right:10px;bottom:-6px;font-size:64px;
+  line-height:1;font-weight:800;opacity:.07;pointer-events:none}
+.zone .zt{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:700;white-space:nowrap}
+.zone .zt i{font-style:normal;font-size:15px;color:var(--green)}
+.zone .zd{font-size:11px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zone .slots{display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start;flex:1;min-height:0;overflow:auto}
+.slot{font-size:12px;padding:4px 8px;border-radius:9px;background:rgba(79,209,154,.16);
+  border:1px solid rgba(79,209,154,.35);color:#c8f6e2;white-space:nowrap}
+.zone.hot{border-color:var(--green);background:rgba(79,209,154,.16);transform:scale(1.02)}
+.zone.ok{border-style:solid;border-color:var(--green);background:rgba(79,209,154,.22)}
+.zone.bad{border-color:var(--red);background:rgba(255,122,122,.18)}
+.zone .count{position:absolute;right:8px;top:8px;font-size:12px;color:var(--sub)}
+
+/* 双人PK */
+.pk-side{display:flex;flex-direction:column;gap:8px;min-height:0;
+  background:rgba(12,30,42,.76);border:1px solid var(--line);border-radius:20px;padding:10px;box-shadow:var(--shadow)}
+.pk-head{display:flex;align-items:center;justify-content:space-between;padding:0 4px}
+.pk-head b{font-size:18px}
+.pk-head span{color:var(--gold);font-size:18px;font-weight:700}
+.pk-side .tray-list{flex:0 0 auto;flex-wrap:wrap;gap:6px;overflow:visible;align-content:flex-start;width:100%}
+.pk-side .item{width:calc(50% - 3px);min-height:58px;height:58px;align-self:flex-start;padding:6px 8px;gap:6px}
+.pk-side .item .nm{font-size:13px}
+.pk-side .item .glyph{width:28px;height:28px;font-size:15px}
+body.pk .pk-side .zones{grid-template-columns:repeat(3,1fr);grid-template-rows:1fr;gap:6px;align-content:stretch;height:100%}
+.pk-side .zone{padding:6px;min-height:0}
+.pk-side .zone .zt{font-size:13px}
+.pk-side .zone .zd{display:none}
+.pk-side .car-body{flex:1 1 auto;min-height:0;display:grid;grid-template-rows:1fr;border-radius:24px;padding:8px 10px}
+.pk-side .wheel{display:none}
+
+#hint{flex:0 0 auto;text-align:center;font-size:13px;color:var(--sub);padding:0 8px 2px}
+#toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:90;
+  background:rgba(8,20,28,.92);border:1px solid var(--green);color:var(--txt);
+  padding:12px 24px;border-radius:14px;font-size:18px;font-weight:700;opacity:0;pointer-events:none;
+  transition:opacity .2s;white-space:nowrap}
+#toast.show{opacity:1}
+
+/* 弹层 */
+.overlay{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;
+  background:rgba(4,12,18,.84);backdrop-filter:blur(8px);padding:20px}
+.overlay.show{display:flex}
+.card{width:min(880px,94vw);max-height:92vh;overflow:auto;background:linear-gradient(160deg,#17364b,#0e2231);
+  border:1px solid rgba(255,255,255,.18);border-radius:26px;padding:28px 32px;box-shadow:var(--shadow)}
+.card h1{margin:0 0 6px;font-size:clamp(26px,3.4vw,42px);letter-spacing:1px}
+.card .tag{display:inline-block;font-size:12px;color:var(--green);border:1px solid rgba(79,209,154,.4);
+  border-radius:99px;padding:4px 12px;margin-bottom:14px}
+.card p{color:var(--sub);font-size:16px;line-height:1.7;margin:0 0 18px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+.mode{text-align:left;padding:18px;min-height:118px;display:flex;flex-direction:column;gap:6px}
+.mode small{font-weight:400;color:var(--sub);font-size:13px;line-height:1.5}
+.card-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.nick-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}
+input[type=text]{font-family:inherit;font-size:17px;color:var(--txt);background:rgba(255,255,255,.08);
+  border:1px solid var(--line);border-radius:12px;min-height:56px;padding:0 14px;flex:1;min-width:200px;user-select:text;-webkit-user-select:text}
+input[type=text]:focus{outline:2px solid var(--green);border-color:transparent}
+.info-box{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:14px 16px;
+  font-size:14px;line-height:1.8;color:var(--sub)}
+.info-box b{color:var(--txt)}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+.stat-grid div{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.stat-grid span{display:block;font-size:12px;color:var(--sub)}
+.stat-grid strong{font-size:26px;color:var(--gold)}
+.foot-note{font-size:12px;color:var(--sub);margin-top:14px;border-top:1px solid var(--line);padding-top:12px;line-height:1.6}
+body.wide .card{padding:24px 30px}
+</style>
+</head>
+<body class="compact">
+<div id="app">
+  <div id="hud">
+    <div class="brand"><span class="dot"></span><b>移动的家 · 全家收纳大作战</b><small id="modeTag">亲子协作</small></div>
+    <div class="hud-metrics">
+      <div class="metric"><span id="m1Label">剩余时间</span><strong id="m1Val">90</strong></div>
+      <div class="metric"><span id="m2Label">已归位</span><strong id="m2Val">0/14</strong></div>
+      <div class="metric"><span>得分</span><strong id="m3Val">0</strong></div>
+    </div>
+    <div class="hud-btns">
+      <button id="btnHome" class="ghost">首页</button>
+      <button id="btnSet" class="ghost">设置</button>
+      <button id="btnFull" class="ghost">全屏</button>
+    </div>
+  </div>
+
+  <div id="stage">
+    <div id="tray" class="tray">
+      <div class="tray-title"><b>待收纳物品</b><span id="trayHint">点选物品 → 点位置，也可直接拖过去</span></div>
+      <div id="trayList" class="tray-list"></div>
+    </div>
+    <div id="carWrap" class="car-wrap">
+      <div class="car-cap"><b id="carTitle">整车剖面 · 全景大屏</b><span id="actTag">第 1 幕 · 装年货</span></div>
+      <div class="car-body">
+        <div class="car-roof">移 动 的 家</div>
+        <div id="zones" class="zones"></div>
+        <div class="wheel l"></div><div class="wheel r"></div>
+      </div>
+    </div>
+    <div id="pkA" class="pk-side" style="display:none">
+      <div class="pk-head"><b>玩家 A · 左侧</b><span id="pkAScore">0</span></div>
+      <div class="tray-list" id="pkATray"></div>
+      <div class="car-body"><div id="pkAZones" class="zones"></div></div>
+    </div>
+    <div id="pkB" class="pk-side" style="display:none">
+      <div class="pk-head"><b>玩家 B · 右侧</b><span id="pkBScore">0</span></div>
+      <div class="tray-list" id="pkBTray"></div>
+      <div class="car-body"><div id="pkBZones" class="zones"></div></div>
+    </div>
+  </div>
+  <div id="hint">P 档驻车游玩 · 纯本地运行 · 不联网、不读取车辆数据</div>
+</div>
+<canvas id="fx"></canvas>
+<div id="toast"></div>
+
+<!-- 封面 -->
+<div id="cover" class="overlay show">
+  <div class="card">
+    <span class="tag">参赛作品 · A赛道 互动游戏 · 理想大屏AI创意大赛</span>
+    <h1>移动的家 · 全家收纳大作战</h1>
+    <p>把理想全景屏变成「一辆可以一起收拾的车」：孩子和爸妈在 P 档等候、充电或出发前，把年货、玩具、露营装备限时归位，合力把移动的家收拾妥当，一起出发。</p>
+    <div class="modes">
+      <button class="mode primary" id="btnCoop"><b>亲子协作 · 90 秒</b><small>14 件物品、5 个车内区域，全家共享进度，看看能拿几分「默契」</small></button>
+      <button class="mode warm" id="btnPk"><b>双人 PK · 30 秒</b><small>左右分屏各一间车，伴侣或兄妹同场比拼，谁归位得又快又准</small></button>
+    </div>
+    <div class="card-actions">
+      <button class="ghost" id="btnCoverSet">设置 · 创作者信息</button>
+      <button class="ghost" id="btnCoverFull">全屏展示</button>
+    </div>
+    <div class="foot-note">操作：点击物品再点目标区域，或直接拖过去；支持触屏与鼠标。<br>安全提示：请务必在 P 档驻车、休息时间游玩，行驶中不要操作车机屏幕。</div>
+  </div>
+</div>
+
+<!-- 设置 -->
+<div id="settings" class="overlay">
+  <div class="card">
+    <span class="tag">设置 · 原创作者信息</span>
+    <h1>作品设置</h1>
+    <p>参赛要求：作品须在此页面展示创作者信息，且与理想社区投稿账号昵称一致。</p>
+    <div class="nick-row">
+      <input type="text" id="nickInput" maxlength="30" placeholder="请输入你的理想社区昵称">
+      <button class="primary" id="btnSaveNick">保存昵称</button>
+    </div>
+    <div class="info-box">
+      <b>创作者：</b><span id="nickShow">Seckon</span><br>
+      <b>作品名称：</b>移动的家 · 全家收纳大作战<br>
+      <b>参赛赛道：</b>A 赛道 · 互动游戏方向<br>
+      <b>版本：</b>1.0（单文件离线网页）<br>
+      <b>操作说明：</b>点选物品后点击目标区域，或直接拖拽；支持触屏、鼠标；右上角可切换全屏。<br>
+      <b>运行声明：</b>纯本地网页实现，不联网、不安装应用、不读取车辆数据与个人隐私，不含登录、支付、广告、抽奖、二维码或跳转链接。<br>
+      <b>参赛提示：</b>创作者信息已写入作品源码，任意车机浏览器打开均显示「Seckon」；上方输入框仅用于本机临时预览，不会改变作品署名。
+    </div>
+    <div class="card-actions"><button class="ghost" id="btnCloseSet">返回</button></div>
+  </div>
+</div>
+
+<!-- 结算 -->
+<div id="result" class="overlay">
+  <div class="card">
+    <span class="tag">本局结算</span>
+    <h1 id="resTitle">满分一家人</h1>
+    <p id="resDesc"></p>
+    <div class="stat-grid">
+      <div><span>归位物品</span><strong id="resCount">0</strong></div>
+      <div><span>本局得分</span><strong id="resScore">0</strong></div>
+      <div><span>用时</span><strong id="resTime">0s</strong></div>
+    </div>
+    <div class="card-actions">
+      <button class="primary" id="btnAgain">再来一局</button>
+      <button class="ghost" id="btnResHome">返回首页</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  /* 创作者署名：与理想社区投稿账号昵称一致，任意设备打开均显示 */
+  var CREATOR_NICK = "Seckon";
+  var ZONES = [
+    {id:"trunk",  name:"后备箱",   desc:"大件行李 / 露营装备", icon:"▣"},
+    {id:"fridge", name:"车载冰箱", desc:"冷饮 / 生鲜",       icon:"❄"},
+    {id:"table",  name:"二排桌面", desc:"绘本 / 常用物",     icon:"▤"},
+    {id:"kids",   name:"儿童区",   desc:"玩偶 / 小毯子",     icon:"★"},
+    {id:"front",  name:"前排储物", desc:"随身小物",         icon:"◇"}
+  ];
+  var ITEMS = [
+    {id:"luggage", name:"行李箱",  zone:"trunk",  g:"箱", c:"#ffb36b"},
+    {id:"tent",    name:"露营帐篷",zone:"trunk",  g:"帐", c:"#8fd694"},
+    {id:"canopy",  name:"天幕",    zone:"trunk",  g:"幕", c:"#a8c8ff"},
+    {id:"popsicle",name:"冰棒",    zone:"fridge", g:"冰", c:"#8ce8ff"},
+    {id:"soda",    name:"气泡水",  zone:"fridge", g:"饮", c:"#7fd7ff"},
+    {id:"milk",    name:"鲜牛奶",  zone:"fridge", g:"奶", c:"#dbe9ff"},
+    {id:"book",    name:"绘本",    zone:"table",  g:"书", c:"#ffd875"},
+    {id:"pad",     name:"平板",    zone:"table",  g:"板", c:"#c6b4ff"},
+    {id:"cup",     name:"保温杯",  zone:"table",  g:"杯", c:"#ff9f8f"},
+    {id:"bear",    name:"小熊玩偶",zone:"kids",   g:"熊", c:"#ffc48c"},
+    {id:"blanket", name:"小毛毯",  zone:"kids",   g:"毯", c:"#ffb3d1"},
+    {id:"tissue",  name:"纸巾盒",  zone:"front",  g:"纸", c:"#e6f2ff"},
+    {id:"shades",  name:"墨镜",    zone:"front",  g:"镜", c:"#b7d0e0"},
+    {id:"keys",    name:"钥匙包",  zone:"front",  g:"钥", c:"#ffd18f"}
+  ];
+  var PK_ZONES = [
+    {id:"trunk", name:"后备箱", icon:"▣"},
+    {id:"fridge",name:"车载冰箱", icon:"❄"},
+    {id:"kids",  name:"儿童区", icon:"★"}
+  ];
+  var PK_ITEMS = [
+    {id:"luggage", name:"行李箱", zone:"trunk",  g:"箱", c:"#ffb36b"},
+    {id:"tent",    name:"露营帐篷",zone:"trunk",  g:"帐", c:"#8fd694"},
+    {id:"popsicle",name:"冰棒",    zone:"fridge", g:"冰", c:"#8ce8ff"},
+    {id:"soda",    name:"气泡水",  zone:"fridge", g:"饮", c:"#7fd7ff"},
+    {id:"bear",    name:"小熊玩偶",zone:"kids",   g:"熊", c:"#ffc48c"},
+    {id:"blanket", name:"小毛毯",  zone:"kids",   g:"毯", c:"#ffb3d1"}
+  ];
+
+  var NICK_KEY = "lx_home_creator_nick";
+  var $ = function(id){ return document.getElementById(id); };
+  var state = { mode:"coop", running:false, timer:null, left:90, score:0, done:0,
+                selected:null, drag:null, pkA:{done:0,score:0,items:[]}, pkB:{done:0,score:0,items:[]},
+                act:0, startAt:0 };
+
+  /* ---------- 音效（Web Audio 合成，无外部音频文件） ---------- */
+  var ac = null;
+  function audio(){
+    if(!ac){ try{ ac = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; } }
+    if(ac.state === "suspended"){ try{ ac.resume(); }catch(e){} }
+    return ac;
+  }
+  function tone(freq, dur, type, vol, delay){
+    var c = audio(); if(!c) return;
+    try{
+      var o = c.createOscillator(), g = c.createGain(), t = c.currentTime + (delay||0);
+      o.type = type||"sine"; o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol||0.08, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
+    }catch(e){}
+  }
+  function sfx(kind){
+    if(kind === "ok"){ tone(523,0.14,"sine",0.09,0); tone(784,0.20,"sine",0.08,0.09); }
+    else if(kind === "bad"){ tone(180,0.18,"triangle",0.07,0); }
+    else if(kind === "pick"){ tone(660,0.06,"sine",0.04,0); }
+    else if(kind === "win"){ tone(523,0.22,"sine",0.08,0); tone(659,0.24,"sine",0.08,0.12);
+      tone(784,0.26,"sine",0.08,0.24); tone(1046,0.35,"sine",0.09,0.36); }
+  }
+
+  /* ---------- 粒子 ---------- */
+  var cv = $("fx"), ctx = cv.getContext("2d"), parts = [], raf = 0;
+  function resizeFx(){ cv.width = window.innerWidth; cv.height = window.innerHeight; }
+  function burst(x, y, color){
+    for(var i=0;i<22 && parts.length<120;i++){
+      var a = Math.random()*Math.PI*2, v = 1.5 + Math.random()*4.5;
+      parts.push({x:x, y:y, vx:Math.cos(a)*v, vy:Math.sin(a)*v - 1.5,
+                  life:1, c:color||"#ffd875", r:2+Math.random()*3});
+    }
+    if(!raf) raf = requestAnimationFrame(loop);
+  }
+  function loop(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    for(var i=parts.length-1;i>=0;i--){
+      var p = parts[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.life -= 0.025;
+      if(p.life <= 0){ parts.splice(i,1); continue; }
+      ctx.globalAlpha = Math.max(0,p.life); ctx.fillStyle = p.c;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    raf = parts.length ? requestAnimationFrame(loop) : 0;
+  }
+
+  /* ---------- 提示 ---------- */
+  var toastTimer = 0;
+  function toast(msg){
+    var el = $("toast"); el.textContent = msg; el.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 1400);
+  }
+
+  /* ---------- 布局适配 ---------- */
+  function layout(){
+    var ratio = window.innerWidth / Math.max(1, window.innerHeight);
+    var wide = ratio >= 2.2;
+    document.body.classList.toggle("wide", wide);
+    document.body.classList.toggle("compact", !wide);
+    $("carTitle").textContent = wide ? "整车剖面 · 全景大屏" : "整车剖面 · 双联屏适配";
+    resizeFx();
+  }
+  window.addEventListener("resize", layout);
+
+  /* ---------- DOM 构造 ---------- */
+  function makeItem(data, side){
+    var el = document.createElement("div");
+    el.className = "item"; el.dataset.id = data.id; el.dataset.zone = data.zone;
+    if(side) el.dataset.side = side;
+    var g = document.createElement("div"); g.className = "glyph";
+    g.style.background = data.c; g.textContent = data.g;
+    var n = document.createElement("div"); n.className = "nm"; n.textContent = data.name;
+    el.appendChild(g); el.appendChild(n);
+    el.addEventListener("pointerdown", onItemDown);
+    return el;
+  }
+  function makeZone(z, side){
+    var el = document.createElement("div");
+    el.className = "zone"; el.dataset.zone = z.id; el.dataset.mark = z.icon;
+    if(side) el.dataset.side = side;
+    var t = document.createElement("div"); t.className = "zt";
+    var i = document.createElement("i"); i.textContent = z.icon;
+    var nm = document.createElement("span"); nm.textContent = z.name;
+    t.appendChild(i); t.appendChild(nm);
+    var d = document.createElement("div"); d.className = "zd"; d.textContent = z.desc || "点击放入对应物品";
+    var s = document.createElement("div"); s.className = "slots"; s.dataset.slots = side || "main";
+    var c = document.createElement("div"); c.className = "count"; c.textContent = "0";
+    el.appendChild(t); el.appendChild(d); el.appendChild(s); el.appendChild(c);
+    el.addEventListener("pointerup", onZoneUp);
+    return el;
+  }
+  function renderCoop(){
+    $("tray").style.display = "flex"; $("carWrap").style.display = "flex";
+    $("pkA").style.display = "none"; $("pkB").style.display = "none";
+    document.body.classList.remove("pk");
+    var tl = $("trayList"), zs = $("zones");
+    tl.innerHTML = ""; zs.innerHTML = "";
+    var arr = ITEMS.slice().sort(function(){ return Math.random()-0.5; });
+    arr.forEach(function(it){ tl.appendChild(makeItem(it, null)); });
+    ZONES.forEach(function(z){ zs.appendChild(makeZone(z, null)); });
+  }
+  function renderPk(){
+    $("tray").style.display = "none"; $("carWrap").style.display = "none";
+    $("pkA").style.display = "flex"; $("pkB").style.display = "flex";
+    document.body.classList.add("pk");
+    ["A","B"].forEach(function(side){
+      var tray = $("pk"+side+"Tray"), zs = $("pk"+side+"Zones");
+      tray.innerHTML = ""; zs.innerHTML = "";
+      PK_ITEMS.slice().sort(function(){ return Math.random()-0.5; }).forEach(function(it){
+        tray.appendChild(makeItem(it, side));
+      });
+      PK_ZONES.forEach(function(z){ zs.appendChild(makeZone(z, side)); });
+    });
+    state.pkA = {done:0,score:0}; state.pkB = {done:0,score:0};
+    $("pkAScore").textContent = "0"; $("pkBScore").textContent = "0";
+  }
+
+  /* ---------- 选择 / 拖拽（Pointer Events 统一触屏与鼠标） ---------- */
+  function clearSel(){
+    var cur = document.querySelectorAll(".item.sel");
+    for(var i=0;i<cur.length;i++) cur[i].classList.remove("sel");
+    state.selected = null;
+  }
+  function onItemDown(e){
+    if(!state.running) return;
+    e.preventDefault();
+    var item = e.currentTarget;
+    audio();
+    state.drag = { el:item, x:e.clientX, y:e.clientY, moved:false,
+                   rect:item.getBoundingClientRect(), side:item.dataset.side || null };
+    try{ item.setPointerCapture(e.pointerId); }catch(err){}
+  }
+  window.addEventListener("pointermove", function(e){
+    var d = state.drag; if(!d) return;
+    var dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if(!d.moved && Math.hypot(dx,dy) > 10){
+      d.moved = true;
+      d.el.classList.add("drag");
+      d.el.style.width = d.rect.width + "px";
+      d.el.style.left = d.rect.left + "px";
+      d.el.style.top = d.rect.top + "px";
+    }
+    if(d.moved){
+      d.el.style.left = (d.rect.left + dx) + "px";
+      d.el.style.top  = (d.rect.top + dy) + "px";
+    }
+  });
+  window.addEventListener("pointerup", function(e){
+    var d = state.drag; if(!d) return;
+    state.drag = null;
+    var el = d.el;
+    el.classList.remove("drag");
+    el.style.left = ""; el.style.top = ""; el.style.width = "";
+    if(d.moved){
+      var target = document.elementFromPoint(e.clientX, e.clientY);
+      var zone = target ? target.closest(".zone") : null;
+      if(zone && (!d.side || zone.dataset.side === d.side)){
+        place(el, zone);
+      }
+    }else{
+      clearSel();
+      el.classList.add("sel");
+      state.selected = el;
+      sfx("pick");
+      highlightAvailable(el.dataset.zone, el.dataset.side || null);
+    }
+  });
+  function highlightAvailable(zoneId, side){
+    var zs = document.querySelectorAll(".zone");
+    for(var i=0;i<zs.length;i++){
+      var z = zs[i];
+      z.classList.toggle("hot", z.dataset.zone === zoneId && (!side || z.dataset.side === side));
+    }
+  }
+  function onZoneUp(e){
+    if(!state.running || !state.selected) return;
+    var z = e.currentTarget, sel = state.selected;
+    if(sel.dataset.side && sel.dataset.side !== z.dataset.side) return;
+    if(sel.dataset.side && z.dataset.side && e.target && e.target.closest(".item")) return;
+    place(sel, z);
+  }
+
+  /* ---------- 判定 ---------- */
+  function flash(el, cls){
+    el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+    setTimeout(function(){ el.classList.remove(cls); }, 500);
+  }
+  function place(itemEl, zoneEl){
+    if(!state.running || !itemEl || itemEl.classList.contains("gone")) return;
+    var ok = itemEl.dataset.zone === zoneEl.dataset.zone;
+    var side = itemEl.dataset.side || null;
+    if(ok){
+      clearSel();
+      itemEl.classList.add("gone");
+      var slot = document.createElement("span"); slot.className = "slot";
+      slot.textContent = itemEl.querySelector(".nm").textContent;
+      zoneEl.querySelector(".slots").appendChild(slot);
+      var cnt = zoneEl.querySelectorAll(".slot").length;
+      zoneEl.querySelector(".count").textContent = cnt;
+      zoneEl.classList.add("ok");
+      setTimeout(function(){ zoneEl.classList.remove("ok"); }, 650);
+      var r = zoneEl.getBoundingClientRect();
+      burst(r.left + r.width/2, r.top + r.height/2, "#ffd875");
+      sfx("ok");
+      if(state.mode === "coop"){
+        state.done++; state.score += 10;
+        updateHud();
+        var act = Math.min(3, 1 + Math.floor(state.done/5));
+        if(act !== state.act){ state.act = act; document.body.classList.toggle("act2", act===3);
+          document.body.classList.toggle("act1", act===2);
+          $("actTag").textContent = act===1 ? "第 1 幕 · 装年货" : (act===2 ? "第 2 幕 · 装装备" : "第 3 幕 · 全家出发"); }
+        if(state.done >= ITEMS.length){ finish(); }
+      }else{
+        var p = side === "A" ? state.pkA : state.pkB;
+        p.done++; p.score += 10;
+        $("pk"+side+"Score").textContent = p.done + "/" + PK_ITEMS.length;
+        if(p.done >= PK_ITEMS.length){ finish(); }
+      }
+    }else{
+      flash(zoneEl, "bad"); flash(itemEl, "shake"); sfx("bad");
+      toast("这个该放哪儿呢？再想想～");
+    }
+  }
+
+  /* ---------- 计时与结算 ---------- */
+  function updateHud(){
+    $("m1Val").textContent = state.left;
+    $("m1Val").classList.toggle("warn", state.left <= 15);
+    $("m2Val").textContent = state.mode === "coop" ? (state.done + "/" + ITEMS.length) : "";
+    $("m2Label").textContent = state.mode === "coop" ? "已归位" : "对战";
+    $("m3Val").textContent = state.score;
+  }
+  function start(mode){
+    state.mode = mode; state.running = true; state.score = 0; state.done = 0;
+    state.act = 1; state.startAt = Date.now();
+    state.left = mode === "coop" ? 90 : 30;
+    document.body.classList.remove("act1","act2");
+    $("modeTag").textContent = mode === "coop" ? "亲子协作" : "双人 PK";
+    $("m1Label").textContent = "剩余时间";
+    $("m2Label").textContent = mode === "coop" ? "已归位" : "对战";
+    $("m3Val").textContent = "0";
+    $("actTag").textContent = "第 1 幕 · 装年货";
+    $("cover").classList.remove("show"); $("result").classList.remove("show"); $("settings").classList.remove("show");
+    clearSel();
+    if(mode === "coop") renderCoop(); else renderPk();
+    updateHud();
+    clearInterval(state.timer);
+    state.timer = setInterval(function(){
+      if(!state.running) return;
+      state.left--; updateHud();
+      if(state.left <= 0) finish();
+    }, 1000);
+    sfx("pick");
+  }
+  function finish(){
+    if(!state.running) return;
+    state.running = false; clearInterval(state.timer); clearSel();
+    var used = Math.max(1, Math.round((Date.now() - state.startAt)/1000));
+    var title, desc, count, score;
+    if(state.mode === "coop"){
+      count = state.done; score = state.score + (count === ITEMS.length ? state.left * 2 : 0);
+      if(count === ITEMS.length){ title = "满分一家人"; desc = "全部归位！移动的家被你们收拾得妥妥帖帖，可以安心出发啦。"; sfx("win"); }
+      else if(count >= 8){ title = "默契搭子"; desc = "配合得不错，再来一局试试把时间压得更短！"; }
+      else { title = "下次更顺手"; desc = "多试几次，就能摸清每样东西该待在车里的哪个角落。"; }
+      $("m3Val").textContent = score;
+    }else{
+      var a = state.pkA.done, b = state.pkB.done;
+      count = Math.max(a,b); score = a + b;
+      if(a === b){ title = "平分秋色"; desc = "玩家 A 与玩家 B 各归位 " + a + " 件，这局打平！"; }
+      else { title = (a>b ? "玩家 A 获胜" : "玩家 B 获胜");
+        desc = "玩家 A " + a + " 件，玩家 B " + b + " 件，全家一起玩才最有意思。"; }
+      sfx("win");
+    }
+    $("resTitle").textContent = title; $("resDesc").textContent = desc;
+    $("resCount").textContent = count; $("resScore").textContent = score;
+    $("resTime").textContent = used + "s";
+    $("result").classList.add("show");
+  }
+  function goHome(){
+    state.running = false; clearInterval(state.timer); clearSel();
+    $("result").classList.remove("show"); $("settings").classList.remove("show");
+    $("cover").classList.add("show");
+  }
+
+  /* ---------- 设置与昵称 ---------- */
+  function showNick(){
+    var n = localStorage.getItem(NICK_KEY) || CREATOR_NICK;
+    $("nickInput").value = n === CREATOR_NICK ? "" : n;
+    $("nickShow").textContent = n;
+  }
+  function saveNick(){
+    var n = $("nickInput").value.trim();
+    if(n){ localStorage.setItem(NICK_KEY, n); showNick(); toast("本机预览昵称已保存（作品署名固定为 Seckon）"); sfx("ok"); }
+    else toast("请先输入昵称");
+  }
+  function toggleFull(){
+    var el = document.documentElement;
+    if(document.fullscreenElement){ if(document.exitFullscreen) document.exitFullscreen(); }
+    else if(el.requestFullscreen){ el.requestFullscreen().catch(function(){ toast("当前环境不支持全屏"); }); }
+    else toast("当前环境不支持全屏");
+  }
+
+  /* ---------- 事件绑定 ---------- */
+  $("btnCoop").addEventListener("click", function(){ start("coop"); });
+  $("btnPk").addEventListener("click", function(){ start("pk"); });
+  $("btnAgain").addEventListener("click", function(){ start(state.mode); });
+  $("btnResHome").addEventListener("click", goHome);
+  $("btnHome").addEventListener("click", goHome);
+  $("btnSet").addEventListener("click", function(){ showNick(); $("settings").classList.add("show"); });
+  $("btnCoverSet").addEventListener("click", function(){ showNick(); $("settings").classList.add("show"); });
+  $("btnCloseSet").addEventListener("click", function(){ $("settings").classList.remove("show"); });
+  $("btnSaveNick").addEventListener("click", saveNick);
+  $("btnFull").addEventListener("click", toggleFull);
+  $("btnCoverFull").addEventListener("click", toggleFull);
+
+  layout(); showNick();
+})();
+</script>
+</body>
+</html>
